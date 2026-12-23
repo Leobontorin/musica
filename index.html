@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leo Bontorin">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="c/40.jpg">
+<title>Leo Bontorin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0b0b0f;color:#f3f1ec;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:190px}
+header{padding:28px 20px 14px;padding-top:calc(28px + env(safe-area-inset-top))}
+h1{font-size:28px;letter-spacing:.5px}
+.sub{color:#9a978f;font-size:14px;margin-top:4px}
+.bar{display:flex;gap:10px;padding:6px 20px 14px}
+.bar button{flex:1;background:#f3f1ec;color:#0b0b0f;border:0;border-radius:24px;padding:12px;font-weight:700;font-size:15px}
+.bar button.sec{background:#1d1d24;color:#f3f1ec}
+.bar button.on{background:#e8a33d;color:#0b0b0f}
+ul{list-style:none}
+li{display:flex;align-items:center;gap:12px;padding:8px 20px}
+li img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:#222}
+li .t{font-size:16px;font-weight:600}
+li .g{font-size:13px;color:#9a978f;margin-top:2px}
+li.cur .t{color:#e8a33d}
+.pl{position:fixed;left:0;right:0;bottom:0;background:#15151b;border-top:1px solid #26262e;padding:12px 18px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.now{display:flex;align-items:center;gap:12px}
+.now img{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#222}
+.now .t{font-weight:700;font-size:16px}
+.now .g{font-size:13px;color:#9a978f}
+input[type=range]{width:100%;margin:10px 0 4px;accent-color:#e8a33d}
+.tm{display:flex;justify-content:space-between;font-size:12px;color:#9a978f}
+.ctl{display:flex;justify-content:center;align-items:center;gap:34px;margin-top:6px}
+.ctl button{background:none;border:0;color:#f3f1ec;font-size:28px}
+.ctl .pp{width:58px;height:58px;border-radius:50%;background:#f3f1ec;color:#0b0b0f;font-size:24px}
+</style>
+</head>
+<body>
+<header><h1>Leo Bontorin</h1><div class="sub" id="sub"></div></header>
+<div class="bar">
+  <button id="bplay">▶ Tocar tudo</button>
+  <button id="bshuf" class="sec">⤮ Aleatório</button>
+</div>
+<ul id="lista"></ul>
+<div class="pl">
+  <div class="now"><img id="ncapa" alt=""><div><div class="t" id="nt">—</div><div class="g" id="ng"></div></div></div>
+  <input type="range" id="seek" min="0" max="1000" value="0">
+  <div class="tm"><span id="tc">0:00</span><span id="td">0:00</span></div>
+  <div class="ctl"><button id="bprev">⏮</button><button class="pp" id="bpp">▶</button><button id="bnext">⏭</button></div>
+</div>
+<audio id="au" preload="auto"></audio>
+<script>
+const au=document.getElementById('au');let F=[],ord=[],pos=0,shuf=false;
+const $=id=>document.getElementById(id);
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+fetch('faixas.json').then(r=>r.json()).then(j=>{F=j.reverse();ord=F.map((_,i)=>i);
+  $('sub').textContent=F.length+' músicas';
+  $('lista').innerHTML=F.map((f,i)=>`<li data-i="${i}"><img loading="lazy" src="${f.c}"><div><div class="t">${f.t}</div><div class="g">${f.g}</div></div></li>`).join('');
+  document.querySelectorAll('li').forEach(li=>li.onclick=()=>{const i=+li.dataset.i;ord=mk(i);pos=0;go()});
+});
+function mk(first){let r=F.map((_,i)=>i);if(shuf){r=r.filter(i=>i!==first);for(let i=r.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[r[i],r[k]]=[r[k],r[i]]}r.unshift(first)}else{r=r.slice(first).concat(r.slice(0,first))}return r}
+function go(){const f=F[ord[pos]];au.src=f.a;au.play();$('nt').textContent=f.t;$('ng').textContent=f.g;$('ncapa').src=f.c;
+  document.querySelectorAll('li').forEach(li=>li.classList.toggle('cur',+li.dataset.i===ord[pos]));
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:f.t,artist:'Leo Bontorin',album:f.g,artwork:[{src:f.c,sizes:'400x400',type:'image/jpeg'}]})}}
+function next(){pos=(pos+1)%ord.length;go()}
+function prev(){if(au.currentTime>3){au.currentTime=0;return}pos=(pos-1+ord.length)%ord.length;go()}
+au.onended=next;
+au.onplay=()=>$('bpp').textContent='❚❚';au.onpause=()=>$('bpp').textContent='▶';
+au.ontimeupdate=()=>{$('tc').textContent=fmt(au.currentTime);$('td').textContent=fmt(au.duration);if(au.duration)$('seek').value=au.currentTime/au.duration*1000;
+  if('mediaSession' in navigator&&au.duration&&navigator.mediaSession.setPositionState){try{navigator.mediaSession.setPositionState({duration:au.duration,position:au.currentTime,playbackRate:1})}catch(e){}}};
+$('seek').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
+$('bpp').onclick=()=>{if(!au.src){ord=mk(0);pos=0;go();return}au.paused?au.play():au.pause()};
+$('bnext').onclick=next;$('bprev').onclick=prev;
+$('bplay').onclick=()=>{ord=mk(0);pos=0;go()};
+$('bshuf').onclick=()=>{shuf=!shuf;$('bshuf').classList.toggle('on',shuf);if(shuf){ord=mk(Math.floor(Math.random()*F.length));pos=0;go()}};
+if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>au.play());m.setActionHandler('pause',()=>au.pause());
+  m.setActionHandler('nexttrack',next);m.setActionHandler('previoustrack',prev);
+  try{m.setActionHandler('seekto',d=>{au.currentTime=d.seekTime})}catch(e){}}
+</script>
+</body>
+</html>
