@@ -12,20 +12,29 @@
 <title>Leo Bontorin</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:#0b0b0f;color:#f3f1ec;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:190px}
-header{padding:28px 20px 14px;padding-top:calc(28px + env(safe-area-inset-top))}
+body{background:#0b0b0f;color:#f3f1ec;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:200px}
+header{padding:26px 20px 10px;padding-top:calc(26px + env(safe-area-inset-top))}
 h1{font-size:28px;letter-spacing:.5px}
 .sub{color:#9a978f;font-size:14px;margin-top:4px}
-.bar{display:flex;gap:10px;padding:6px 20px 14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 20px 6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:#1d1d24;color:#f3f1ec;border:0;border-radius:18px;padding:9px 15px;font-size:14px;font-weight:600;white-space:nowrap}
+.tabs button.on{background:#e8a33d;color:#0b0b0f}
+.tabs button.add{background:none;border:1px dashed #4a4a55;color:#9a978f}
+.bar{display:flex;gap:10px;padding:10px 20px 12px}
 .bar button{flex:1;background:#f3f1ec;color:#0b0b0f;border:0;border-radius:24px;padding:12px;font-weight:700;font-size:15px}
 .bar button.sec{background:#1d1d24;color:#f3f1ec}
 .bar button.on{background:#e8a33d;color:#0b0b0f}
+.bar button.del{flex:none;background:#1d1d24;color:#c55;padding:12px 16px}
 ul{list-style:none}
-li{display:flex;align-items:center;gap:12px;padding:8px 20px}
-li img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:#222}
-li .t{font-size:16px;font-weight:600}
+li{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 20px}
+li img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:#222;flex:none}
+li .i{flex:1;min-width:0}
+li .t{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 li .g{font-size:13px;color:#9a978f;margin-top:2px}
 li.cur .t{color:#e8a33d}
+li .mais{background:none;border:0;color:#9a978f;font-size:24px;padding:8px 14px}
+.vazio{color:#9a978f;padding:30px 20px;font-size:15px;line-height:1.5}
 .pl{position:fixed;left:0;right:0;bottom:0;background:#15151b;border-top:1px solid #26262e;padding:12px 18px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 .now{display:flex;align-items:center;gap:12px}
 .now img{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#222}
@@ -36,47 +45,110 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:#e8a33d}
 .ctl{display:flex;justify-content:center;align-items:center;gap:34px;margin-top:6px}
 .ctl button{background:none;border:0;color:#f3f1ec;font-size:28px}
 .ctl .pp{width:58px;height:58px;border-radius:50%;background:#f3f1ec;color:#0b0b0f;font-size:24px}
+.ctl .rs{font-size:13px;color:#9a978f;width:60px}
+.ctl .rs.on{color:#e8a33d}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
+.sheet.on{display:flex}
+.sheet .box{background:#1a1a21;width:100%;border-radius:16px 16px 0 0;padding:18px 20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-height:75vh;overflow:auto}
+.sheet h3{font-size:17px;margin-bottom:12px}
+.sheet .op{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid #26262e;font-size:16px}
+.sheet .op .ck{color:#e8a33d;font-weight:700}
+.sheet .nova{color:#e8a33d;font-weight:700}
+.sheet .fechar{margin-top:14px;width:100%;background:#2a2a33;color:#f3f1ec;border:0;border-radius:22px;padding:13px;font-size:15px}
 </style>
 </head>
 <body>
 <header><h1>Leo Bontorin</h1><div class="sub" id="sub"></div></header>
+<div class="tabs" id="tabs"></div>
 <div class="bar">
-  <button id="bplay">▶ Tocar tudo</button>
+  <button id="bplay">▶ Tocar</button>
   <button id="bshuf" class="sec">⤮ Aleatório</button>
+  <button id="bdel" class="del" style="display:none">Apagar</button>
 </div>
 <ul id="lista"></ul>
 <div class="pl">
   <div class="now"><img id="ncapa" alt=""><div><div class="t" id="nt">—</div><div class="g" id="ng"></div></div></div>
   <input type="range" id="seek" min="0" max="1000" value="0">
   <div class="tm"><span id="tc">0:00</span><span id="td">0:00</span></div>
-  <div class="ctl"><button id="bprev">⏮</button><button class="pp" id="bpp">▶</button><button id="bnext">⏭</button></div>
+  <div class="ctl"><button class="rs on" id="brs" title="Voltar sozinho depois de áudio/ligação">↻ volta<br>sozinho</button><button id="bprev">⏮</button><button class="pp" id="bpp">▶</button><button id="bnext">⏭</button><span style="width:60px"></span></div>
 </div>
+<div class="sheet" id="sheet"><div class="box"><h3 id="sht"></h3><div id="shl"></div><button class="fechar" id="shf">Fechar</button></div></div>
 <audio id="au" preload="auto"></audio>
 <script>
-const au=document.getElementById('au');let F=[],ord=[],pos=0,shuf=false;
-const $=id=>document.getElementById(id);
+const au=document.getElementById('au');const $=id=>document.getElementById(id);
+const FIXAS=[['todas','Todas'],['hits','Hits'],['churrasco','Churrasco / tranquilas'],['festa','Festa / pesadas']];
+let F=[],fila=[],pos=0,shuf=false,aba='todas';
+let minhas=JSON.parse(localStorage.getItem('lb_playlists')||'{}');
+const salvar=()=>localStorage.setItem('lb_playlists',JSON.stringify(minhas));
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
-fetch('faixas.json').then(r=>r.json()).then(j=>{F=j.reverse();ord=F.map((_,i)=>i);
-  $('sub').textContent=F.length+' músicas';
-  $('lista').innerHTML=F.map((f,i)=>`<li data-i="${i}"><img loading="lazy" src="${f.c}"><div><div class="t">${f.t}</div><div class="g">${f.g}</div></div></li>`).join('');
-  document.querySelectorAll('li').forEach(li=>li.onclick=()=>{const i=+li.dataset.i;ord=mk(i);pos=0;go()});
-});
-function mk(first){let r=F.map((_,i)=>i);if(shuf){r=r.filter(i=>i!==first);for(let i=r.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[r[i],r[k]]=[r[k],r[i]]}r.unshift(first)}else{r=r.slice(first).concat(r.slice(0,first))}return r}
-function go(){const f=F[ord[pos]];au.src=f.a;au.play();$('nt').textContent=f.t;$('ng').textContent=f.g;$('ncapa').src=f.c;
-  document.querySelectorAll('li').forEach(li=>li.classList.toggle('cur',+li.dataset.i===ord[pos]));
+
+fetch('faixas.json?v='+Date.now()).then(r=>r.json()).then(j=>{F=j.sort((a,b)=>b.n-a.n);render()});
+
+function daAba(a){if(a==='todas')return F;if(minhas[a])return minhas[a].map(n=>F.find(f=>f.n===n)).filter(Boolean);return F.filter(f=>(f.p||[]).includes(a))}
+function render(){
+  const tabs=FIXAS.concat(Object.keys(minhas).map(k=>[k,k]));
+  $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-k="${esc(k)}" class="${k===aba?'on':''}">${esc(l)}</button>`).join('')+'<button class="add" id="bnova">+ Nova playlist</button>';
+  $('tabs').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{aba=b.dataset.k;render()});
+  $('bnova').onclick=()=>{const n=novaPl();if(n){aba=n;render()}};
+  const L=daAba(aba);
+  $('sub').textContent=L.length+' músicas'+(aba!=='todas'?' · '+(FIXAS.find(x=>x[0]===aba)||[0,aba])[1]:'');
+  $('bdel').style.display=minhas[aba]?'':'none';
+  $('lista').innerHTML=L.length?L.map(f=>`<li data-n="${f.n}"><img loading="lazy" src="${f.c}"><div class="i"><div class="t">${esc(f.t)}</div><div class="g">${esc(f.g)}</div></div><button class="mais" data-n="${f.n}">⋯</button></li>`).join('')
+    :'<div class="vazio">Playlist vazia. Toque no ⋯ de qualquer música em "Todas" pra colocar aqui.</div>';
+  $('lista').querySelectorAll('li').forEach(li=>li.onclick=e=>{if(e.target.classList.contains('mais'))return;tocarLista(L,+li.dataset.n)});
+  $('lista').querySelectorAll('.mais').forEach(b=>b.onclick=()=>menu(+b.dataset.n));
+  marca();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function novaPl(){const n=(prompt('Nome da playlist:')||'').trim();if(!n)return null;if(FIXAS.some(x=>x[0]===n)||minhas[n]){alert('Já existe');return null}minhas[n]=[];salvar();return n}
+function menu(n){
+  const f=F.find(x=>x.n===n);$('sht').textContent=f.t;
+  const ks=Object.keys(minhas);
+  $('shl').innerHTML=ks.map(k=>`<div class="op" data-k="${esc(k)}"><span>${esc(k)}</span><span class="ck">${minhas[k].includes(n)?'✓':'+'}</span></div>`).join('')+'<div class="op nova" id="shn">+ Nova playlist com esta música</div>';
+  $('shl').querySelectorAll('.op[data-k]').forEach(o=>o.onclick=()=>{const a=minhas[o.dataset.k];const i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n);salvar();menu(n);render()});
+  $('shn').onclick=()=>{const k=novaPl();if(k){minhas[k].push(n);salvar();menu(n);render()}};
+  $('sheet').classList.add('on');
+}
+$('shf').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
+$('bdel').onclick=()=>{if(confirm('Apagar a playlist "'+aba+'"?')){delete minhas[aba];salvar();aba='todas';render()}};
+
+function tocarLista(L,primeiro){if(!L.length)return;let r=L.map(f=>f.n);const i=primeiro==null?0:r.indexOf(primeiro);
+  if(shuf){const p=r[i<0?0:i];r=r.filter(x=>x!==p);for(let k=r.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[r[k],r[j]]=[r[j],r[k]]}r.unshift(p)}
+  else r=r.slice(i).concat(r.slice(0,i));
+  fila=r;pos=0;go()}
+function atual(){return F.find(f=>f.n===fila[pos])}
+function go(){const f=atual();if(!f)return;userPause=false;au.src=f.a;tentar();$('nt').textContent=f.t;$('ng').textContent=f.g;$('ncapa').src=f.c;marca();
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:f.t,artist:'Leo Bontorin',album:f.g,artwork:[{src:f.c,sizes:'400x400',type:'image/jpeg'}]})}}
-function next(){pos=(pos+1)%ord.length;go()}
-function prev(){if(au.currentTime>3){au.currentTime=0;return}pos=(pos-1+ord.length)%ord.length;go()}
+function marca(){document.querySelectorAll('li').forEach(li=>li.classList.toggle('cur',+li.dataset.n===fila[pos]))}
+function next(){if(!fila.length)return;pos=(pos+1)%fila.length;go()}
+function prev(){if(au.currentTime>3){au.currentTime=0;return}if(!fila.length)return;pos=(pos-1+fila.length)%fila.length;go()}
+
+// ---- volta sozinho depois de audio do WhatsApp / ligacao ----
+let userPause=false,voltar=localStorage.getItem('lb_volta')!=='0',timer=null,desde=0;
+$('brs').classList.toggle('on',voltar);
+$('brs').onclick=()=>{voltar=!voltar;localStorage.setItem('lb_volta',voltar?'1':'0');$('brs').classList.toggle('on',voltar)};
+function tentar(){const p=au.play();if(p&&p.catch)p.catch(()=>{})}
+function pausarUser(){userPause=true;pararTimer();au.pause()}
+function tocarUser(){userPause=false;pararTimer();tentar()}
+function pararTimer(){if(timer){clearInterval(timer);timer=null}}
+au.addEventListener('pause',()=>{$('bpp').textContent='▶';
+  if(userPause||au.ended||!voltar||!au.src)return;
+  desde=Date.now();pararTimer();
+  timer=setInterval(()=>{if(userPause||!au.paused||Date.now()-desde>30*60*1000){pararTimer();return}tentar()},2000)});
+au.addEventListener('play',()=>{$('bpp').textContent='❚❚';pararTimer()});
+const acordar=()=>{if(voltar&&!userPause&&au.src&&au.paused&&!au.ended)tentar()};
+document.addEventListener('visibilitychange',acordar);window.addEventListener('focus',acordar);
+
 au.onended=next;
-au.onplay=()=>$('bpp').textContent='❚❚';au.onpause=()=>$('bpp').textContent='▶';
 au.ontimeupdate=()=>{$('tc').textContent=fmt(au.currentTime);$('td').textContent=fmt(au.duration);if(au.duration)$('seek').value=au.currentTime/au.duration*1000;
   if('mediaSession' in navigator&&au.duration&&navigator.mediaSession.setPositionState){try{navigator.mediaSession.setPositionState({duration:au.duration,position:au.currentTime,playbackRate:1})}catch(e){}}};
 $('seek').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
-$('bpp').onclick=()=>{if(!au.src){ord=mk(0);pos=0;go();return}au.paused?au.play():au.pause()};
+$('bpp').onclick=()=>{if(!au.src){tocarLista(daAba(aba));return}au.paused?tocarUser():pausarUser()};
 $('bnext').onclick=next;$('bprev').onclick=prev;
-$('bplay').onclick=()=>{ord=mk(0);pos=0;go()};
-$('bshuf').onclick=()=>{shuf=!shuf;$('bshuf').classList.toggle('on',shuf);if(shuf){ord=mk(Math.floor(Math.random()*F.length));pos=0;go()}};
-if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',()=>au.play());m.setActionHandler('pause',()=>au.pause());
+$('bplay').onclick=()=>tocarLista(daAba(aba));
+$('bshuf').onclick=()=>{shuf=!shuf;$('bshuf').classList.toggle('on',shuf);if(shuf){const L=daAba(aba);if(L.length)tocarLista(L,L[Math.floor(Math.random()*L.length)].n)}};
+if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',tocarUser);m.setActionHandler('pause',pausarUser);
   m.setActionHandler('nexttrack',next);m.setActionHandler('previoustrack',prev);
   try{m.setActionHandler('seekto',d=>{au.currentTime=d.seekTime})}catch(e){}}
 </script>
