@@ -118,27 +118,29 @@ function tocarLista(L,primeiro){if(!L.length)return;let r=L.map(f=>f.n);const i=
   else r=r.slice(i).concat(r.slice(0,i));
   fila=r;pos=0;go()}
 function atual(){return F.find(f=>f.n===fila[pos])}
-function go(){const f=atual();if(!f)return;userPause=false;au.src=f.a;tentar();$('nt').textContent=f.t;$('ng').textContent=f.g;$('ncapa').src=f.c;marca();
+function go(){const f=atual();if(!f)return;userPause=false;interrompido=false;sentinela();au.src=f.a;tentar();$('nt').textContent=f.t;$('ng').textContent=f.g;$('ncapa').src=f.c;marca();
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:f.t,artist:'Leo Bontorin',album:f.g,artwork:[{src:f.c,sizes:'400x400',type:'image/jpeg'}]})}}
 function marca(){document.querySelectorAll('li').forEach(li=>li.classList.toggle('cur',+li.dataset.n===fila[pos]))}
 function next(){if(!fila.length)return;pos=(pos+1)%fila.length;go()}
 function prev(){if(au.currentTime>3){au.currentTime=0;return}if(!fila.length)return;pos=(pos-1+fila.length)%fila.length;go()}
 
-// ---- volta sozinho depois de audio do WhatsApp / ligacao ----
-let userPause=false,voltar=localStorage.getItem('lb_volta')!=='0',timer=null,desde=0;
+// ---- volta sozinho SO quando o audio do WhatsApp/ligacao TERMINA ----
+// sem tentativas repetidas durante a gravacao: espera o sistema avisar que a interrupcao acabou
+let userPause=false,voltar=localStorage.getItem('lb_volta')!=='0',interrompido=false,ctx=null;
 $('brs').classList.toggle('on',voltar);
 $('brs').onclick=()=>{voltar=!voltar;localStorage.setItem('lb_volta',voltar?'1':'0');$('brs').classList.toggle('on',voltar)};
 function tentar(){const p=au.play();if(p&&p.catch)p.catch(()=>{})}
-function pausarUser(){userPause=true;pararTimer();au.pause()}
-function tocarUser(){userPause=false;pararTimer();tentar()}
-function pararTimer(){if(timer){clearInterval(timer);timer=null}}
-au.addEventListener('pause',()=>{$('bpp').textContent='▶';
-  if(userPause||au.ended||!voltar||!au.src)return;
-  desde=Date.now();pararTimer();
-  timer=setInterval(()=>{if(userPause||!au.paused||Date.now()-desde>30*60*1000){pararTimer();return}tentar()},2000)});
-au.addEventListener('play',()=>{$('bpp').textContent='❚❚';pararTimer()});
-const acordar=()=>{if(voltar&&!userPause&&au.src&&au.paused&&!au.ended)tentar()};
-document.addEventListener('visibilitychange',acordar);window.addEventListener('focus',acordar);
+function pausarUser(){userPause=true;interrompido=false;au.pause()}
+function tocarUser(){userPause=false;interrompido=false;sentinela();tentar()}
+function retomar(){if(!voltar||userPause||!interrompido||!au.src||!au.paused||au.ended)return;interrompido=false;if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});tentar()}
+function sentinela(){ // AudioContext mudo: no iPhone ele vai pra 'interrupted' durante o audio do Whats e volta quando termina
+  try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();const g=ctx.createGain();g.gain.value=0;const o=ctx.createOscillator();o.connect(g);g.connect(ctx.destination);o.start();
+      ctx.onstatechange=()=>{if(ctx.state==='interrupted'){if(!userPause&&au.src)interrompido=true}else if(interrompido){setTimeout(retomar,600)}}}
+    if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch(e){}}
+au.addEventListener('pause',()=>{$('bpp').textContent='▶';if(!userPause&&!au.ended&&au.src)interrompido=true});
+au.addEventListener('play',()=>{$('bpp').textContent='❚❚';interrompido=false});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)retomar()});window.addEventListener('focus',retomar);
+document.addEventListener('click',sentinela,{capture:true});
 
 au.onended=next;
 au.ontimeupdate=()=>{$('tc').textContent=fmt(au.currentTime);$('td').textContent=fmt(au.duration);if(au.duration)$('seek').value=au.currentTime/au.duration*1000;
@@ -148,9 +150,10 @@ $('bpp').onclick=()=>{if(!au.src){tocarLista(daAba(aba));return}au.paused?tocarU
 $('bnext').onclick=next;$('bprev').onclick=prev;
 $('bplay').onclick=()=>tocarLista(daAba(aba));
 $('bshuf').onclick=()=>{shuf=!shuf;$('bshuf').classList.toggle('on',shuf);if(shuf){const L=daAba(aba);if(L.length)tocarLista(L,L[Math.floor(Math.random()*L.length)].n)}};
-if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',tocarUser);m.setActionHandler('pause',pausarUser);
-  m.setActionHandler('nexttrack',next);m.setActionHandler('previoustrack',prev);
-  try{m.setActionHandler('seekto',d=>{au.currentTime=d.seekTime})}catch(e){}}
+function controles(){if(!('mediaSession' in navigator))return;const m=navigator.mediaSession,h=(k,f)=>{try{m.setActionHandler(k,f)}catch(e){}};
+  h('play',tocarUser);h('pause',pausarUser);h('nexttrack',next);h('previoustrack',prev);
+  h('seekbackward',null);h('seekforward',null);h('seekto',d=>{au.currentTime=d.seekTime})}
+controles();au.addEventListener('playing',controles);
 </script>
 </body>
 </html>
