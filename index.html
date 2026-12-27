@@ -54,6 +54,8 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:#e8a33d}
 .sheet .op{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid #26262e;font-size:16px}
 .sheet .op .ck{color:#e8a33d;font-weight:700}
 .sheet .nova{color:#e8a33d;font-weight:700}
+li .x{background:#3a1d1d;border:0;color:#f66;font-size:15px;font-weight:700;border-radius:16px;padding:8px 13px;margin-right:10px}
+.sheet .rem{color:#f66;font-weight:700}
 .sheet .fechar{margin-top:14px;width:100%;background:#2a2a33;color:#f3f1ec;border:0;border-radius:22px;padding:13px;font-size:15px}
 </style>
 </head>
@@ -63,7 +65,7 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:#e8a33d}
 <div class="bar">
   <button id="bplay">▶ Tocar</button>
   <button id="bshuf" class="sec">⤮ Aleatório</button>
-  <button id="bdel" class="del" style="display:none">Apagar</button>
+  <button id="bdel" class="del" style="display:none">✎ Editar</button>
 </div>
 <ul id="lista"></ul>
 <div class="pl">
@@ -79,23 +81,32 @@ const au=document.getElementById('au');const $=id=>document.getElementById(id);
 const FIXAS=[['todas','Todas'],['hits','Hits'],['churrasco','Churrasco / tranquilas'],['festa','Festa / pesadas']];
 let F=[],fila=[],pos=0,shuf=false,aba='todas';
 let minhas=JSON.parse(localStorage.getItem('lb_playlists')||'{}');
-const salvar=()=>localStorage.setItem('lb_playlists',JSON.stringify(minhas));
+let ajustes=JSON.parse(localStorage.getItem('lb_ajustes')||'{}'),editando=false;
+const salvar=()=>{localStorage.setItem('lb_playlists',JSON.stringify(minhas));localStorage.setItem('lb_ajustes',JSON.stringify(ajustes))};
+const nomeDe=k=>(FIXAS.find(x=>x[0]===k)||[0,k])[1];
+function naFixa(f,k){const a=ajustes[k]||{};if((a.rem||[]).includes(f.n))return false;return (f.p||[]).includes(k)||(a.add||[]).includes(f.n)}
+function tem(k,n){if(minhas[k])return minhas[k].includes(n);const f=F.find(x=>x.n===n);return f?naFixa(f,k):false}
+function alterna(k,n){if(minhas[k]){const a=minhas[k],i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n)}
+  else{const a=ajustes[k]||(ajustes[k]={add:[],rem:[]}),f=F.find(x=>x.n===n),orig=(f.p||[]).includes(k),dentro=naFixa(f,k);
+    if(dentro){if(orig)a.rem.push(n);else a.add=a.add.filter(x=>x!==n)}else{if(orig)a.rem=a.rem.filter(x=>x!==n);else a.add.push(n)}}
+  salvar()}
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 
 fetch('faixas.json?v='+Date.now()).then(r=>r.json()).then(j=>{F=j.sort((a,b)=>b.n-a.n);render()});
 
-function daAba(a){if(a==='todas')return F;if(minhas[a])return minhas[a].map(n=>F.find(f=>f.n===n)).filter(Boolean);return F.filter(f=>(f.p||[]).includes(a))}
+function daAba(a){if(a==='todas')return F;if(minhas[a])return minhas[a].map(n=>F.find(f=>f.n===n)).filter(Boolean);return F.filter(f=>naFixa(f,a))}
 function render(){
   const tabs=FIXAS.concat(Object.keys(minhas).map(k=>[k,k]));
   $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-k="${esc(k)}" class="${k===aba?'on':''}">${esc(l)}</button>`).join('')+'<button class="add" id="bnova">+ Nova playlist</button>';
-  $('tabs').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{aba=b.dataset.k;render()});
+  $('tabs').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{aba=b.dataset.k;editando=false;render()});
   $('bnova').onclick=()=>{const n=novaPl();if(n){aba=n;render()}};
   const L=daAba(aba);
   $('sub').textContent=L.length+' músicas'+(aba!=='todas'?' · '+(FIXAS.find(x=>x[0]===aba)||[0,aba])[1]:'');
-  $('bdel').style.display=minhas[aba]?'':'none';
-  $('lista').innerHTML=L.length?L.map(f=>`<li data-n="${f.n}"><img loading="lazy" src="${f.c}"><div class="i"><div class="t">${esc(f.t)}</div><div class="g">${esc(f.g)}</div></div><button class="mais" data-n="${f.n}">⋯</button></li>`).join('')
+  $('bdel').style.display=aba!=='todas'?'':'none';$('bdel').textContent=editando?'✓ Concluir':'✎ Editar';
+  $('lista').innerHTML=L.length?L.map(f=>`<li data-n="${f.n}"><img loading="lazy" src="${f.c}"><div class="i"><div class="t">${esc(f.t)}</div><div class="g">${esc(f.g)}</div></div>${editando?`<button class="x" data-n="${f.n}">✕ Tirar</button>`:`<button class="mais" data-n="${f.n}">⋯</button>`}</li>`).join('')
     :'<div class="vazio">Playlist vazia. Toque no ⋯ de qualquer música em "Todas" pra colocar aqui.</div>';
-  $('lista').querySelectorAll('li').forEach(li=>li.onclick=e=>{if(e.target.classList.contains('mais'))return;tocarLista(L,+li.dataset.n)});
+  $('lista').querySelectorAll('.x').forEach(b=>b.onclick=()=>{alterna(aba,+b.dataset.n);render()});
+  $('lista').querySelectorAll('li').forEach(li=>li.onclick=e=>{if(e.target.tagName==='BUTTON'||editando)return;tocarLista(L,+li.dataset.n)});
   $('lista').querySelectorAll('.mais').forEach(b=>b.onclick=()=>menu(+b.dataset.n));
   marca();
 }
@@ -103,15 +114,25 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function novaPl(){const n=(prompt('Nome da playlist:')||'').trim();if(!n)return null;if(FIXAS.some(x=>x[0]===n)||minhas[n]){alert('Já existe');return null}minhas[n]=[];salvar();return n}
 function menu(n){
   const f=F.find(x=>x.n===n);$('sht').textContent=f.t;
-  const ks=Object.keys(minhas);
-  $('shl').innerHTML=ks.map(k=>`<div class="op" data-k="${esc(k)}"><span>${esc(k)}</span><span class="ck">${minhas[k].includes(n)?'✓':'+'}</span></div>`).join('')+'<div class="op nova" id="shn">+ Nova playlist com esta música</div>';
-  $('shl').querySelectorAll('.op[data-k]').forEach(o=>o.onclick=()=>{const a=minhas[o.dataset.k];const i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n);salvar();menu(n);render()});
+  const ks=FIXAS.slice(1).map(x=>x[0]).concat(Object.keys(minhas));
+  const tira=aba!=='todas'&&tem(aba,n)?`<div class="op rem" id="shr">✕ Tirar de "${esc(nomeDe(aba))}"</div>`:'';
+  $('shl').innerHTML=tira+ks.map(k=>`<div class="op" data-k="${esc(k)}"><span>${esc(nomeDe(k))}</span><span class="ck">${tem(k,n)?'✓':'+'}</span></div>`).join('')+'<div class="op nova" id="shn">+ Nova playlist com esta música</div>';
+  if($('shr'))$('shr').onclick=()=>{alterna(aba,n);$('sheet').classList.remove('on');render()};
+  $('shl').querySelectorAll('.op[data-k]').forEach(o=>o.onclick=()=>{alterna(o.dataset.k,n);menu(n);render()});
   $('shn').onclick=()=>{const k=novaPl();if(k){minhas[k].push(n);salvar();menu(n);render()}};
   $('sheet').classList.add('on');
 }
 $('shf').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
-$('bdel').onclick=()=>{if(confirm('Apagar a playlist "'+aba+'"?')){delete minhas[aba];salvar();aba='todas';render()}};
+$('bdel').onclick=()=>{if(editando){editando=false;render();return}
+  $('sht').textContent='Editar "'+nomeDe(aba)+'"';const mia=!!minhas[aba];
+  $('shl').innerHTML='<div class="op" id="e1">✕ Tirar músicas da lista</div>'+(mia?'<div class="op" id="e2">✎ Renomear playlist</div><div class="op rem" id="e3">🗑 Apagar playlist</div>':(ajustes[aba]?'<div class="op" id="e4">↺ Voltar ao original</div>':''));
+  $('e1').onclick=()=>{editando=true;$('sheet').classList.remove('on');render()};
+  if(mia){$('e2').onclick=()=>{const nn=(prompt('Novo nome:',aba)||'').trim();if(!nn||nn===aba)return;if(FIXAS.some(x=>x[0]===nn)||minhas[nn]){alert('Já existe');return}
+      const o={};Object.keys(minhas).forEach(k=>o[k===aba?nn:k]=minhas[k]);minhas=o;aba=nn;salvar();$('sheet').classList.remove('on');render()};
+    $('e3').onclick=()=>{if(confirm('Apagar a playlist "'+aba+'"?')){delete minhas[aba];salvar();aba='todas';$('sheet').classList.remove('on');render()}}}
+  else if($('e4'))$('e4').onclick=()=>{delete ajustes[aba];salvar();$('sheet').classList.remove('on');render()};
+  $('sheet').classList.add('on')};
 
 function tocarLista(L,primeiro){if(!L.length)return;let r=L.map(f=>f.n);const i=primeiro==null?0:r.indexOf(primeiro);
   if(shuf){const p=r[i<0?0:i];r=r.filter(x=>x!==p);for(let k=r.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[r[k],r[j]]=[r[j],r[k]]}r.unshift(p)}
